@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MOBOI</title>
+    <style>
+        /* CSS remains the same as your original file */
+        body { margin: 0; padding: 0; background-color: #1e2a32; color: white; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow: hidden; user-select: none; width: 100vw; height: 100vh; }
+        .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(30, 42, 50, 0.98); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 20; }
+        .hidden { display: none !important; }
+        h1 { font-size: 3em; color: #c8aa6e; margin-bottom: 20px; text-shadow: 2px 2px 0 #000; margin-top: 10px; }
+        h2 { color: #fff; margin-bottom: 30px; }
+        .btn { background: #c8aa6e; color: #1e2a32; border: 2px solid #fff; padding: 15px 40px; font-size: 1.2em; font-weight: bold; cursor: pointer; margin: 10px; width: 250px; transition: 0.1s; }
+        .btn:hover { background: #fff; transform: scale(1.05); }
+        .btn:disabled { background: #555; color: #888; border-color: #555; transform: none; cursor: not-allowed; }
+        .shop-main-btn { background: #ffd700; color: #000; border: 3px solid #fff; font-size: 1.4em; padding: 15px 50px; margin-bottom: 5px; box-shadow: 0 0 15px rgba(255, 215, 0, 0.5); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+        /* Updated for 10 Levels */
+        .level-grid { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 15px; 
+            max-height: 60vh; /* Adds scroll if screen is small */
+            overflow-y: auto;
+            padding: 10px;
+        }
+        .level-btn {
+            width: 180px; height: 100px; background: #333; color: white;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            border: 3px solid #c8aa6e; cursor: pointer; position: relative;
+            font-size: 0.9em; text-align: center;
+        }
+        .level-btn:hover { background: #666; }
+        .checkmark { position: absolute; top: 5px; right: 5px; color: #00ff00; font-size: 20px; font-weight: bold; text-shadow: 1px 1px 0 #000; }
+        /* --- UPDATED SHOP UI CSS --- */
+        #shop-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* Exactly 3 columns */
+            gap: 20px;
+            width: 950px; /* Increased width to fit 3 items comfortably */
+            max-width: 95vw;
+            margin-bottom: 20px;
+        }
+
+        .shop-item {
+            background: #2c3e50;
+            border: 2px solid #c8aa6e;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 250px; /* Use min-height instead of fixed height */
+            box-sizing: border-box;
+        }
+
+        .shop-item h3 { 
+            margin: 0 0 10px 0; 
+            color: #ffd700; 
+            font-size: 1.2em; 
+            text-align: center;
+        }
+
+        .shop-item p { 
+            font-size: 0.9em; 
+            color: #ccc; 
+            margin: 0 0 15px 0; 
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .shop-stat { 
+            font-weight: bold; 
+            color: #fff; 
+            margin-bottom: 15px; 
+            background: rgba(0,0,0,0.3);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        .buy-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 12px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            font-size: 1em;
+            transition: background 0.2s;
+        }
+
+        .buy-btn:hover { background: #2ecc71; }
+        .buy-btn:disabled { background: #555; cursor: not-allowed; }
+
+        /* Remove old special-item and special-row rules that were causing the shrinking */
+        .special-item, .special-row { 
+            width: auto !important; 
+            height: auto !important; 
+            grid-column: span 1 !important; 
+        }
+        .buy-btn.maxed { background: #555; cursor: default; }
+        #game-container { position: relative; width: 100vw; height: 100vh; }
+        canvas { display: block; background-color: #0a490a; cursor: crosshair; }
+        #hud-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 20px; box-sizing: border-box; z-index: 10; }
+        #top-bar { display: flex; justify-content: center; align-items: center; gap: 20px; width: 100%; background: rgba(0,0,0,0.5); padding: 10px; border-radius: 15px; pointer-events: auto; max-width: 800px; margin: 0 auto; }
+        #hp-container { width: 300px; background: #333; height: 25px; border: 2px solid #fff; position: relative; }
+        #hp-bar { width: 100%; height: 100%; background: #e74c3c; transition: width 0.1s; }
+        #hp-text { position: absolute; width: 100%; top: 0; left: 0; text-align: center; font-size: 16px; line-height: 25px; font-weight: bold; text-shadow: 1px 1px 0 #000; }
+        .stat-box { font-size: 1.2em; color: #c8aa6e; font-weight: bold; min-width: 120px; text-align: center; }
+        #gold-display, #shop-gold { color: #ffd700; text-shadow: 1px 1px 0 #000; }
+        #cooldowns { background: rgba(0,0,0,0.6); padding: 15px; border-radius: 15px; text-align: center; font-size: 1.2em; font-weight: bold; max-width: 600px; margin: 0 auto; pointer-events: auto; border: 2px solid #c8aa6e; }
+        #in-game-menu-btn { position: absolute; top: 20px; right: 20px; z-index: 30; padding: 5px 15px; width: auto; font-size: 0.9em; pointer-events: auto; }
+        /* --- INFINITE MODE & ROGUELIKE UI --- */
+        #upgrade-options { display: flex; gap: 20px; margin-top: 30px; }
+
+        .upgrade-card { 
+            width: 250px; height: 350px; background: #2c3e50; border: 4px solid #fff; 
+            border-radius: 15px; padding: 20px; display: flex; flex-direction: column; 
+            align-items: center; text-align: center; cursor: pointer; transition: 0.2s;
+            pointer-events: auto;
+        }
+        .upgrade-card:hover { transform: translateY(-10px); filter: brightness(1.2); border-color: #fff; }
+
+        /* Rarity Colors */
+        .rarity-common { border-color: #bdc3c7; color: #bdc3c7; }
+        .rarity-rare { border-color: #3498db; color: #3498db; }
+        .rarity-epic { border-color: #9b59b6; color: #9b59b6; }
+        .rarity-legendary { border-color: #f1c40f; color: #f1c40f; box-shadow: 0 0 20px #f1c40f; }
+
+        .upgrade-card h3 { margin: 10px 0; font-size: 1.5em; color: #fff; }
+        .upgrade-card p { font-size: 0.9em; color: #ccc; flex-grow: 1; }
+        .upgrade-val { font-size: 1.4em; font-weight: bold; margin-bottom: 10px; }
+        #wave-display { color: #9b59b6; font-weight: bold; }
+
+        /* --- CHARACTER SELECTOR UI --- */
+        #skin-preview-container {
+            display: flex;
+            align-items: center;
+            gap: 40px;
+            margin: 20px 0;
+        }
+        .arrow-btn {
+            background: none; border: none; color: #c8aa6e;
+            font-size: 4em; cursor: pointer; transition: 0.2s;
+        }
+        .arrow-btn:hover { color: #fff; transform: scale(1.2); }
+
+        #skin-preview-canvas {
+            background: rgba(0,0,0,0.3);
+            border: 4px solid #c8aa6e;
+            border-radius: 50%;
+        }
+        #skin-name {
+            font-size: 1.5em;
+            color: #ffd700;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* --- TUTORIAL UI --- */
+        #tutorial-box {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.85);
+            border: 2px solid #ffd700;
+            padding: 15px 30px;
+            border-radius: 10px;
+            text-align: center;
+            pointer-events: none;
+            z-index: 15;
+            transition: 0.3s;
+        }
+        #tutorial-box h3 { margin: 0; color: #ffd700; }
+        #tutorial-box p { margin: 5px 0 0 0; font-size: 1.1em; color: #fff; }
+
+        /* Repurposed class for the top-left button */
+        .top-left-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: auto !important;
+            padding: 10px 20px !important;
+            border-color: #fff !important;
+        }
+
+        .selector-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 10px;
+        }
+        .tab-arrow {
+            cursor: pointer;
+            font-size: 1.5em;
+            color: #c8aa6e;
+            user-select: none;
+        }
+        .tab-arrow:hover { color: #fff; }
+
+        /* Side Shop Buttons Styling */
+        /* Side Shop Buttons Styling - Now Bigger */
+        .side-shop-btn {
+            width: 280px !important; /* Increased width */
+            margin: 0 !important;
+            border-left: none !important; 
+            border-top-left-radius: 0 !important;
+            border-bottom-left-radius: 0 !important;
+            font-size: 1.3em !important; /* Larger text */
+            padding: 25px 15px !important; /* More padding for thickness */
+            box-shadow: 6px 6px 15px rgba(0,0,0,0.4);
+            text-align: right;
+            padding-right: 30px !important;
+        }
+
+        .side-shop-btn:hover {
+            width: 300px !important; /* Pop out more on hover */
+            transform: none !important;
+        }
+
+        /* Ability Management Styles */
+        #active-slots-bar { display: flex; justify-content: center; width: 80%; }
+        .active-slot { text-align: center; }
+        .slot-box { 
+            width: 100px; height: 100px; background: #34495e; border: 3px solid #ffd700; 
+            display: flex; align-items: center; justify-content: center; font-size: 2em;
+        }
+
+        #ability-columns-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            width: 95vw;
+            height: 50vh;
+        }
+
+        .ability-column { background: rgba(0,0,0,0.3); border-radius: 10px; padding: 10px; overflow-y: auto; }
+        .ability-column h2 { color: #c8aa6e; text-align: center; margin-top: 0; }
+
+        .ability-card {
+            background: #2c3e50; border: 2px solid #fff; padding: 10px; margin-bottom: 10px;
+            cursor: pointer; transition: 0.2s; text-align: center;
+        }
+        .ability-card:hover { border-color: #ffd700; transform: scale(1.02); }
+        .ability-card h4 { margin: 5px 0; color: #ffd700; }
+        .ability-card p { font-size: 0.75em; margin: 0; }
+
+    </style>
+</head>
+<body>
+
+    <!-- UI Elements remain exactly as before, with one addition in the shop-grid -->
+    <div id="title-screen" class="screen">
+        <!-- NEW: Delete Save Button -->
+        <button class="btn" onclick="confirmDelete(1)" style="position: absolute; top: 20px; left: 20px; width: auto; padding: 10px 20px; background: #e74c3c; border-color: #fff; font-size: 0.8em;">DELETE LOCAL SAVE 🗑️</button>
+        <h1>MOBOI</h1>
+        <button class="btn" onclick="showLevelSelect()">PLAY</button>
+        <button class="btn" onclick="startInfiniteMode()" style="background: #9b59b6; color: white; border-color: #fff;">INFINITE MODE</button>
+        <!-- NEW: Record Text -->
+        <div id="infinite-record" style="margin-top: -5px; margin-bottom: 5px; color: #9b59b6; font-weight: bold; text-shadow: 1px 1px 0 #000;" class="hidden">Wave Record: 0</div>
+        <button class="btn" onclick="triggerLoad()">LOAD GAME</button>
+        <input type="file" id="file-input" style="display: none;" onchange="loadGameFile(this)">
+        <button class="btn" onclick="showCharacterSelect()">CHARACTER SELECT</button>
+    </div>
+
+    <div id="level-screen" class="screen hidden">
+        <!-- TOP ROW -->
+        <button class="btn top-left-btn" onclick="showTitle()" style="background: #e74c3c !important;">BACK ⬅️</button>
+        
+        <!-- NEW: Manage Abilities Button in the old Shop position -->
+        <button class="btn" onclick="openManageAbilities()" style="position: absolute; top: 20px; left: 50%; transform: translateX(-50%); background: #3498db; width: 300px;">MANAGE ABILITIES 🛡️</button>
+        
+        <button class="btn" onclick="saveGame()" style="position: absolute; top: 20px; right: 20px; width: auto; padding: 10px 20px; background: #27ae60; border-color: #fff;">SAVE GAME 💾</button>
+
+        <!-- LEFT SIDE WALL SHOPS (Vertical Centered) -->
+        <div style="position: absolute; left: 0; top: 55%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 20px; z-index: 25;">
+            <button class="btn side-shop-btn" onclick="openShop()" style="background: #ffd700; color: #000;">ITEM SHOP 🛒</button>
+            <button class="btn side-shop-btn" onclick="openAbilityShop()" style="background: #9b59b6; color: #fff;">ABILITY SHOP ✨</button>
+        </div>
+        <h1 style="margin-top: 5%;">SELECT ZONE</h1>
+        <!-- NEW: Tutorial button moved to the bottom -->
+        <button class="btn" onclick="startTutorial()" style="background: #3498db;">TUTORIAL 💡</button>
+        <div class="level-grid">
+            <div id="btn-lvl-1" class="level-btn" onclick="startLevel(1)" style="border-color: #0a490a;">
+                <span id="lvl-mark-1" class="checkmark hidden">✓</span>
+                Zone 1: Forest<br><small>20 Slimes</small>
+            </div>
+            <div id="btn-lvl-2" class="level-btn" onclick="startLevel(2)" style="border-color: #555;">
+                <span id="lvl-mark-2" class="checkmark hidden">✓</span>
+                Zone 2: Ruins<br><small>30 Golems</small>
+            </div>
+            <div id="btn-lvl-3" class="level-btn" onclick="startLevel(3)" style="border-color: #8b0000;">
+                <span id="lvl-mark-3" class="checkmark hidden">✓</span>
+                Zone 3: Lava Pits<br><small>40 Imps</small>
+            </div>
+            <div id="btn-lvl-4" class="level-btn" onclick="startLevel(4)" style="border-color: #00008b;">
+                <span id="lvl-mark-4" class="checkmark hidden">✓</span>
+                Zone 4: Ice Lake<br><small>50 Wisps</small>
+            </div>
+            <div id="btn-lvl-5" class="level-btn" onclick="startLevel(5)" style="border-color: #2ecc71;">
+                <span id="lvl-mark-5" class="checkmark hidden">✓</span>
+                Zone 5: Toxic Swamp<br><small>60 Spiders</small>
+            </div>
+            <div id="btn-lvl-6" class="level-btn" onclick="startLevel(6)" style="border-color: #9b59b6;">
+                <span id="lvl-mark-6" class="checkmark hidden">✓</span>
+                Zone 6: The Void<br><small>70 Wraiths</small>
+            </div>
+            <div id="btn-lvl-7" class="level-btn" onclick="startLevel(7)" style="border-color: #f1c40f;">
+                <span id="lvl-mark-7" class="checkmark hidden">✓</span>
+                Zone 7: Desert<br><small>80 Scorpions</small>
+            </div>
+            <div id="btn-lvl-8" class="level-btn" onclick="startLevel(8)" style="border-color: #1abc9c;">
+                <span id="lvl-mark-8" class="checkmark hidden">✓</span>
+                Zone 8: Crystal Cave<br><small>90 Shards</small>
+            </div>
+            <div id="btn-lvl-9" class="level-btn" onclick="startLevel(9)" style="border-color: #ecf0f1;">
+                <span id="lvl-mark-9" class="checkmark hidden">✓</span>
+                Zone 9: Sky Peak<br><small>100 Harpies</small>
+            </div>
+            <div id="btn-lvl-10" class="level-btn" onclick="startLevel(10)" style="border-color: #e74c3c;">
+                <span id="lvl-mark-10" class="checkmark hidden">✓</span>
+                Zone 10: Citadel<br><small>120 Knights</small>
+            </div>
+        </div>
+        
+    </div>
+
+    <!-- DELETE CONFIRMATION SCREEN -->
+    <div id="delete-confirm-screen" class="screen hidden" style="background: rgba(80, 0, 0, 0.98);">
+        <h1 id="delete-confirm-title" style="color: #ff4f4f;">ARE YOU SURE?</h1>
+        <h2 id="delete-confirm-msg">Are you sure you want to delete your save?</h2>
+        <div style="display: flex; gap: 20px;">
+            <button id="delete-confirm-yes" class="btn" style="background: #e74c3c;">YES</button>
+            <button class="btn" onclick="showTitle()">NO</button>
+        </div>
+    </div>
+
+    <!-- ABILITY MANAGEMENT SCREEN -->
+    <div id="manage-screen" class="screen hidden">
+        <h1>MANAGE ABILITIES</h1>
+        <div id="active-slots-bar">
+            <div class="active-slot" id="slot-q"><h3>Q</h3><div class="slot-box"></div></div>
+            <div class="active-slot" id="slot-w"><h3>W</h3><div class="slot-box"></div></div>
+            <div class="active-slot" id="slot-e"><h3>E</h3><div class="slot-box"></div></div>
+            <div class="active-slot" id="slot-r"><h3>R</h3><div class="slot-box"></div></div>
+        </div>
+
+        <div id="ability-columns-container">
+            <div class="ability-column" id="col-q"><h2>Q</h2><div class="col-content"></div></div>
+            <div class="ability-column" id="col-w"><h2>W</h2><div class="col-content"></div></div>
+            <div class="ability-column" id="col-e"><h2>E</h2><div class="col-content"></div></div>
+            <div class="ability-column" id="col-r"><h2>R</h2><div class="col-content"></div></div>
+        </div>
+        
+        <!-- FIX: Added logic to hide manage screen -->
+        <button class="btn" onclick="document.getElementById('manage-screen').classList.add('hidden'); showLevelSelect();" style="margin-top: 20px;">BACK</button>
+    </div>
+
+    <!-- SHOP SCREEN (UPDATED GRID) -->
+
+        <div id="shop-screen" class="screen hidden">
+            <h1>ITEM SHOP</h1>
+            <div id="shop-gold">Gold: 0</div>
+            
+            <div id="shop-grid">
+                <!-- 1: Attack -->
+                <div class="shop-item">
+                    <h3>⚔️ Attack Power</h3>
+                    <p>Increases all damage dealt by 10% per level.</p>
+                    <div class="shop-stat" id="stat-atk">Lvl: 0 / 50</div>
+                    <button class="buy-btn" id="btn-buy-atk" onclick="buyUpgrade('attack')">Buy: 10g</button>
+                </div>
+
+                <!-- 2: Health -->
+                <div class="shop-item">
+                    <h3>❤️ Max Health</h3>
+                    <p>Increases max HP by 20 per level.</p>
+                    <div class="shop-stat" id="stat-hp">Lvl: 0 / 50</div>
+                    <button class="buy-btn" id="btn-buy-hp" onclick="buyUpgrade('health')">Buy: 10g</button>
+                </div>
+
+                <!-- 3: CDR -->
+                <div class="shop-item">
+                    <h3>⏳ Cooldowns</h3>
+                    <p>Reduces ability cooldowns by 1% per level.</p>
+                    <div class="shop-stat" id="stat-cdr">Lvl: 0 / 50</div>
+                    <button class="buy-btn" id="btn-buy-cdr" onclick="buyUpgrade('cdr')">Buy: 10g</button>
+                </div>
+
+                <!-- 4: Lifesteal -->
+                <div class="shop-item">
+                    <h3>🩸 Lifesteal</h3>
+                    <p>Heal for 1% of damage dealt per level.</p>
+                    <div class="shop-stat" id="stat-lifesteal">Lvl: 0 / 50</div>
+                    <button class="buy-btn" id="btn-buy-lifesteal" onclick="buyUpgrade('lifesteal')">Buy: 100g</button>
+                </div>
+
+                <!-- 5: Dash -->
+                <div class="shop-item">
+                    <h3>⚡ Dash Strike</h3>
+                    <p>Dash grants invulnerability and deals massive damage.</p>
+                    <div class="shop-stat" id="stat-dash">Status: Locked</div>
+                    <button class="buy-btn" id="btn-buy-dash" onclick="buyUpgrade('dash')">Buy: 2000g</button>
+                </div>
+
+                <!-- 6: Ult -->
+                <div class="shop-item">
+                    <h3>🛡️ Ultimate Shield</h3>
+                    <p>Become invulnerable for 2 seconds after Ultimate.</p>
+                    <div class="shop-stat" id="stat-ult">Status: Locked</div>
+                    <button class="buy-btn" id="btn-buy-ult" onclick="buyUpgrade('ult')">Buy: 2000g</button>
+                </div>
+            </div>
+            
+            <button class="btn" onclick="showLevelSelect()">CLOSE SHOP</button>
+        </div>
+
+        <!-- CHARACTER SELECTOR SCREEN -->
+        <div id="character-screen" class="screen hidden">
+            <button class="btn" onclick="showTitle()" style="position: absolute; top: 20px; right: 20px; width: auto; padding: 10px 20px; background: #c8aa6e;">BACK TO TITLE</button>
+           <div id="char-gold-display" style="color: #ffd700; font-size: 1.2em; margin-top: 10px;">Gold: 0</div>
+            <div class="selector-header">
+                <span class="tab-arrow" onclick="toggleSelectorMode()">◀</span>
+                <h1 id="selector-title">EQUIP SKIN</h1>
+                <span class="tab-arrow" onclick="toggleSelectorMode()">▶</span>
+            </div>
+            <div id="skin-name">Default Hero</div>
+            
+            <div id="skin-preview-container">
+                <button class="arrow-btn" onclick="cycleSkin(-1)">◀</button>
+                <canvas id="skin-preview-canvas" width="150" height="150"></canvas>
+                <button class="arrow-btn" onclick="cycleSkin(1)">▶</button>
+            </div>
+
+            <button id="equip-buy-btn" class="btn shop-main-btn" onclick="handleSkinAction()">CHOOSE CHARACTER</button>
+        </div>
+
+        <!-- ROGUELIKE UPGRADE POPUP -->
+        <div id="upgrade-screen" class="screen hidden" style="background: rgba(10, 20, 30, 0.95);">
+            <h1 style="color: #9b59b6;">WAVE COMPLETE!</h1>
+            <h2>Choose a Permanent Bonus</h2>
+            <div id="upgrade-options"></div>
+        </div>
+
+    <!-- Gameplay / Pause / GameOver screens remain same... -->
+    <div id="pause-screen" class="screen hidden" style="background: rgba(0,0,0,0.7);">
+        <h2>GAME PAUSED</h2>
+        <button class="btn" onclick="resumeGame()" style="background: #e9e912; color: rgb(67, 67, 67);">RESUME</button>
+        <button class="btn" onclick="saveGame()" style="background: #26b932; color: white;">SAVE GAME</button>
+        <button class="btn" onclick="showLevelSelect()" style="background: #3498db; color: white;">LEVEL SELECTION</button>
+        <button class="btn" onclick="showTitle()" style="background: #d42b09; color: white;">QUIT TO TITLE</button>
+    </div>
+    <div id="victory-screen" class="screen hidden" style="background: rgba(0,50,0,0.9);">
+        <h1 style="color: #00ff00; text-shadow: 0 0 20px #00ff00;">VICTORY!</h1>
+        <p>Level Cleared</p>
+        <button class="btn" onclick="showLevelSelect()">CONTINUE</button>
+    </div>
+    <div id="game-over-screen" class="screen hidden" style="background: rgba(50,0,0,0.9);">
+        <h1 style="color: #ff4f4f">YOU DIED</h1>
+        <button class="btn" onclick="showLevelSelect()">TRY AGAIN</button>
+        <button class="btn" onclick="showTitle()">TITLE</button>
+    </div>
+    <div id="game-container" class="hidden">
+        <canvas id="gameCanvas"></canvas>
+        <div id="hud-layer">
+            <!-- NEW: Tutorial Instruction Box -->
+            <div id="tutorial-box" class="hidden">
+                <h3 id="tut-title">LESSON 1</h3>
+                <p id="tut-text">Right Click to move your character.</p>
+            </div>
+            <div id="top-bar">
+                <div class="stat-box" id="kill-counter">Kills: 0/0</div>
+                <div id="hp-container">
+                    <div id="hp-bar"></div>
+                    <div id="hp-text">100 / 100</div>
+                </div>
+                <div class="stat-box" id="gold-display">Gold: 0</div>
+            </div>
+            <div id="cooldowns">
+                <span id="q-cooldown" style="color:#ff4f4f">Q: Ready</span> |
+                <span id="w-cooldown" style="color:#ffff00">W: Ready</span> |
+                <span id="e-cooldown" style="color:#add8e6">E: Ready</span> |
+                <span id="r-cooldown" style="color:#dba4eb">R: Ready</span>
+            </div>
+        </div>
+        <button id="in-game-menu-btn" class="btn" onclick="togglePause()">MENU (ESC)</button>
+    </div>
+
+    <script>
+        // --- CORE VARIABLES ---
+        let trailSegments = [];
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const gameContainer = document.getElementById('game-container');
+        const characterScreen = document.getElementById('character-screen');
+        const skinPreviewCanvas = document.getElementById('skin-preview-canvas');
+        const pCtx = skinPreviewCanvas.getContext('2d');
+        const deleteConfirmScreen = document.getElementById('delete-confirm-screen');
+
+        let isInfinite = false;
+        let currentWave = 1;
+        let maxWaveRecord = 0;
+        // Roguelike specific bonuses
+        let infiniteBonuses = { atk: 1, hp: 0, cdr: 0, lifesteal: 0, speed: 0 };
+
+        let selectorMode = 'SKINS'; // 'SKINS' or 'ACCESSORIES'
+        let skinIndex = 0;
+        let accessoryIndex = 0;
+        let unlockedSkins = [5]; 
+        let unlockedAccessories = [0]; // Index 0 is "None"
+        let equippedAccessory = null;
+
+        let ownedAbilities = ['q_basic', 'w_basic', 'e_basic', 'r_basic']; // Starting abilities
+        let equippedAbilities = { q: 'q_basic', w: 'w_basic', e: 'e_basic', r: 'r_basic' };
+        
+
+        const allAbilities = {
+            'q_basic': { slot: 'q', name: 'Magic Blast', icon: '☄️', desc: 'Standard blast.', tier: 1 },
+            'q_pierce': { slot: 'q', name: 'Piercing Blast', icon: '🏹', desc: 'Hits +1 enemy per shop level.', tier: 1, cost: 500 },//500
+            'w_basic': { slot: 'w', name: 'Area Burst', icon: '💥', desc: 'Standard AoE.', tier: 1 },
+            'w_orbit': { slot: 'w', name: 'Orbitals', icon: '🧿', desc: '3 balls spin for 5s.', tier: 1, cost: 500, duration: 5000, cooldown: 1000 },//1000
+            'w_detonate': { slot: 'w', name: 'Buffer Bomb', icon: '⏳', desc: '50% dmg reduction, then explodes.', tier: 1, cost: 500, duration: 900 },//900
+            'e_basic': { slot: 'e', name: 'Dash', icon: '💨', desc: 'Standard dash.', tier: 1 },
+            'e_double': { slot: 'e', name: 'Twin Dash', icon: '⚡', desc: 'Dash twice.', tier: 1, cost: 1500 },//1500
+            'e_trail': { slot: 'e', name: 'Blaze Dash', icon: '🔥', desc: 'Dash leaves a damaging trail.', tier: 1, cost: 800 },//800
+            'r_basic': { slot: 'r', name: 'Ultimate', icon: '⚛️', desc: 'Massive explosion.', tier: 1 }
+        };
+
+        const skins = [
+            { name: "Ruby Hero", color: "#e74c3c", shape: "circle", cost: 100 }, 
+            { name: "Amber Hero", color: "#e67e22", shape: "circle", cost: 1000 },
+            { name: "Topaz Hero", color: "#f1c40f", shape: "circle", cost: 1000 },
+            { name: "Emerald Hero", color: "#2ecc71", shape: "circle", cost: 1000 },
+            { name: "Sapphire Hero", color: "#545ef0", shape: "circle", cost: 1000 }, 
+            { name: "Cyan Hero", color: "#72f2ea", shape: "circle", cost: 0 }, // Free Default
+            { name: "Amethyst Hero", color: "#9b59b6", shape: "circle", cost: 1000 },
+            { name: "Quartz Hero", color: "#ecf0f1", shape: "circle", cost: 1000 },
+            
+            { name: "Crimson Cube", color: "#e74c3c", shape: "square", cost: 3000 },
+            { name: "Orange Cube", color: "#e67e22", shape: "square", cost: 3000 },
+            { name: "Lemon Cube", color: "#f1c40f", shape: "square", cost: 3000 },
+            { name: "Jade Cube", color: "#2ecc71", shape: "square", cost: 3000 },
+            { name: "Cobalt Cube", color: "#3498db", shape: "square", cost: 3000 },
+            { name: "Purple Cube", color: "#9b59b6", shape: "square", cost: 3000 },
+            { name: "Iron Cube", color: "#ecf0f1", shape: "square", cost: 3000 }
+        ];
+
+        // This is the one actually being used in game
+        let equippedSkin = skins[5]; // Default Cyan Hero
+
+        const accessories = [
+            { name: "None", type: "none", cost: 0 },
+            { name: "Wizard Hat", type: "triangle", color: "#3498db", cost: 500 },
+            { name: "Demon Horns", type: "horns", color: "#ecf0f1", cost: 1500 },
+            { name: "King's Crown", type: "crown", color: "#f1c40f", cost: 5000 },
+            { name: "Bunny Ears", type: "wings", color: equippedSkin.color, cost: 8000 }
+        ];
+
+        let isTutorial = false;
+        let tutorialStep = 0;
+        const tutorialBox = document.getElementById('tutorial-box');
+        const tutTitle = document.getElementById('tut-title');
+        const tutText = document.getElementById('tut-text');
+
+        const tutorialSteps = [
+            { title: "MOVEMENT", text: "Right Click or hold Right Click to move. Pick up the coin!", check: "coin" },
+            { title: "AIMING & SKILLSHOT", text: "Aim with your mouse and press [Q] to fire a blast.", check: "q" },
+            { title: "AOE ATTACK", text: "Press [W] to unleash an area blast around yourself.", check: "w" },
+            { title: "DASHING", text: "Press [E] to dash towards your cursor.", check: "e" },
+            { title: "ULTIMATE", text: "Press [R] for a massive destructive explosion!", check: "r" },
+            { title: "COMBAT", text: "Destroy these 3 Slimes to finish your training!", check: "kills" }
+        ];
+
+        const upgradeScreen = document.getElementById('upgrade-screen');
+        
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('contextmenu', e => e.preventDefault());
+        resizeCanvas();
+
+        const titleScreen = document.getElementById('title-screen');
+        const levelScreen = document.getElementById('level-screen');
+        const shopScreen = document.getElementById('shop-screen');
+        const pauseScreen = document.getElementById('pause-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const victoryScreen = document.getElementById('victory-screen');
+        const hpBar = document.getElementById('hp-bar');
+        const hpText = document.getElementById('hp-text');
+        const killCounter = document.getElementById('kill-counter');
+        const goldDisplay = document.getElementById('gold-display');
+        const shopGoldDisplay = document.getElementById('shop-gold');
+        const cdUI = { q: document.getElementById('q-cooldown'), w: document.getElementById('w-cooldown'), e: document.getElementById('e-cooldown'), r: document.getElementById('r-cooldown') };
+
+        let gameState = 'TITLE'; 
+        let currentLevelId = 1;
+        let lastTime = 0;
+        let completedLevels = [];
+        let enemiesKilled = 0;
+        let killRequirement = 10;
+        let gold = 0;
+
+        // UPDATED: Added lifesteal to upgrades
+        let upgrades = { attack: 0, health: 0, cdr: 0, lifesteal: 0, dash: false, ult: false, q_pierce: 0 };
+
+        let player = getDefaultPlayer();
+        let enemies = [];
+        let coins = [];
+        let abilities = getDefaultAbilities();
+        abilities.e.dashChargesUsed = 0;
+        let enemySpawnTimer = 0;
+        let coinSpawnTimer = 0;
+        let isRightClicking = false;
+        let mousePos = { x: canvas.width/2, y: canvas.height/2 };
+        let clickMarker = { x: 0, y: 0, visible: false, timer: 0 };
+
+       // --- UPDATED LEVEL DATA ---
+        const levels = {
+            0: { name: "Training", bg: "#68e864", border: "#ffd700", killReq: 3 }, // Added Tutorial Zone
+            1: { name: "Forest", bg: "#0a490a", border: "#c8aa6e", killReq: 20 },
+            2: { name: "Ruins", bg: "#3a3a3a", border: "#777", killReq: 30 },
+            3: { name: "Lava Pits", bg: "#3d0e0e", border: "#ff4500", killReq: 40 },
+            4: { name: "Ice Lake", bg: "#1e3c50", border: "#aaffff", killReq: 50 },
+            5: { name: "Toxic Swamp", bg: "#1a2b1a", border: "#2ecc71", killReq: 60 },
+            6: { name: "The Void", bg: "#1a0a2e", border: "#9b59b6", killReq: 70 },
+            7: { name: "Desert", bg: "#4d3d1e", border: "#f1c40f", killReq: 80 },
+            8: { name: "Crystal Cave", bg: "#0f3d3d", border: "#00ffff", killReq: 90 },
+            9: { name: "Sky Peak", bg: "#2c3e50", border: "#ecf0f1", killReq: 100 },
+            10: { name: "Citadel", bg: "#111111", border: "#e74c3c", killReq: 120 }
+        };
+
+        // --- UPDATED ENEMY SCALING ---
+        const enemyTypes = {
+            1: { name: "Slime", hp: 60, speed: 2, dmg: 5, size: 25, color: '#32cd32', goldReward: 2 },
+            2: { name: "Golem", hp: 160, speed: 1.2, dmg: 12, size: 40, color: '#888888', goldReward: 4 },
+            3: { name: "Imp", hp: 50, speed: 4, dmg: 10, size: 22, color: '#ff4500', goldReward: 5 },
+            4: { name: "Wisp", hp: 100, speed: 2.8, dmg: 15, size: 25, color: '#00ffff', goldReward: 7 },
+            5: { name: "Spider", hp: 120, speed: 4.5, dmg: 18, size: 20, color: '#2ecc71', goldReward: 10 },
+            6: { name: "Wraith", hp: 250, speed: 1.5, dmg: 25, size: 35, color: '#9b59b6', goldReward: 15 },
+            7: { name: "Scorpion", hp: 180, speed: 3.2, dmg: 22, size: 30, color: '#f1c40f', goldReward: 18 },
+            8: { name: "Shard", hp: 140, speed: 5.0, dmg: 30, size: 18, color: '#00ffff', goldReward: 22 },
+            9: { name: "Harpy", hp: 300, speed: 3.8, dmg: 35, size: 28, color: '#ecf0f1', goldReward: 30 },
+            10: { name: "Knight", hp: 600, speed: 2.0, dmg: 50, size: 45, color: '#e74c3c', goldReward: 100 }
+        };
+
+        function getDefaultPlayer() {
+            let baseMaxHp = isInfinite ? 
+                (200 + infiniteBonuses.hp) : 
+                (200 + (upgrades.health * 20));
+            
+            let moveSpeed = isInfinite ? 
+                (5 + infiniteBonuses.speed) : 
+                5;
+
+            return {
+                x: canvas.width / 2, y: canvas.height / 2,
+                targetX: canvas.width / 2, targetY: canvas.height / 2,
+                size: 30, speed: moveSpeed, 
+                color: equippedSkin.color, // Set from skin
+                shape: equippedSkin.shape, // Added this line
+                hp: baseMaxHp, maxHp: baseMaxHp,
+                lastDirX: 0, lastDirY: -1,
+                isMoving: false, dashTimer: 0, invulnTimer: 0
+            };
+        }
+
+        function getDefaultAbilities() {
+            // Campaign uses Shop CDR, Infinite uses Rogue Haste
+            let cdrMult = isInfinite ? 
+                (1 - (infiniteBonuses.cdr / 100)) : 
+                (1 - (upgrades.cdr * 0.01));
+
+            return {
+                q: { effect: null, baseCooldown: 1500, cooldown: 1500 * cdrMult, onCooldown: false, timer: 0, baseDmg: 60 },
+                w: { effect: null, baseCooldown: 5000, cooldown: 5000 * cdrMult, onCooldown: false, timer: 0, baseDmg: 10 },
+                e: { effect: null, baseCooldown: 6000, cooldown: 6000 * cdrMult, onCooldown: false, timer: 0, baseDmg: 0 },
+                r: { effect: null, baseCooldown: 15000, cooldown: 15000 * cdrMult, onCooldown: false, timer: 0, baseDmg: 5 }
+            };
+        }
+
+        // UPDATED: Added cost calculation for lifesteal (starting at 100)
+        function getUpgradeCost(type) {
+            let lvl = upgrades[type];
+            let baseCost = (type === 'lifesteal') ? 100 : 10;
+            return Math.floor(baseCost * Math.pow(1.15, lvl));
+        }
+
+        // SHOP LOGIC - Only show better tiers or unowned
+        function openAbilityShop() {
+            gameState = 'SHOP';
+            levelScreen.classList.add('hidden');
+            shopScreen.classList.remove('hidden');
+            document.querySelector('#shop-screen h1').innerText = "ABILITY SHOP";
+            renderAbilityShop();
+        }
+
+        function renderAbilityShop() {
+            const grid = document.getElementById('shop-grid');
+            grid.innerHTML = '';
+            shopGoldDisplay.innerText = `Gold: ${gold}`;
+            for (let id in allAbilities) {
+                const ab = allAbilities[id];
+                if (ab.cost && !ownedAbilities.includes(id)) {
+                    const item = document.createElement('div');
+                    item.className = 'shop-item';
+                    item.innerHTML = `<h3>${ab.icon} ${ab.name}</h3><p>${ab.desc}</p><button class="buy-btn" ${gold < ab.cost ? 'disabled' : ''} onclick="buyAbility('${id}')">Buy: ${ab.cost}g</button>`;
+                    grid.appendChild(item);
+                }
+            }
+        }
+
+        function buyAbility(id) {
+            if (gold >= allAbilities[id].cost) {
+                gold -= allAbilities[id].cost;
+                ownedAbilities.push(id);
+                renderAbilityShop();
+                autoSave();
+            }
+        }
+
+       // MANAGEMENT LOGIC
+        function openManageAbilities() {
+            gameState = 'MANAGE'; // Set the state
+            document.getElementById('manage-screen').classList.remove('hidden');
+            levelScreen.classList.add('hidden');
+            updateManageUI();
+        }
+
+        function updateManageUI() {
+            ['q', 'w', 'e', 'r'].forEach(s => {
+                const activeId = equippedAbilities[s];
+                const activeAb = allAbilities[activeId];
+                document.getElementById(`slot-${s}`).querySelector('.slot-box').innerHTML = activeAb.icon;
+                const col = document.getElementById(`col-${s}`).querySelector('.col-content');
+                col.innerHTML = '';
+                ownedAbilities.forEach(ownedId => {
+                    const ab = allAbilities[ownedId];
+                    // FIX: Added 'if (ab)' check
+                    if (ab && ab.slot === s && ownedId !== activeId) {
+                        const card = document.createElement('div');
+                        card.className = 'ability-card';
+                        card.innerHTML = `<h4>${ab.icon} ${ab.name}</h4><p>${ab.desc}</p>`;
+                        card.onclick = () => { equippedAbilities[s] = ownedId; updateManageUI(); autoSave(); };
+                        col.appendChild(card);
+                    }
+                });
+            });
+        }
+
+        // --- SHOP LOGIC ---
+        function openShop() {
+            gameState = 'SHOP';
+            levelScreen.classList.add('hidden');
+            shopScreen.classList.remove('hidden');
+            document.querySelector('#shop-screen h1').innerText = "ITEM SHOP";
+            renderStatShop();
+        }
+
+        function renderStatShop() {
+            const grid = document.getElementById('shop-grid');
+            grid.innerHTML = `
+                <div class="shop-item"><h3>⚔️ Attack Power</h3><p>+10% Dmg</p><div class="shop-stat" id="stat-atk">Lvl: 0</div><button class="buy-btn" id="btn-buy-atk" onclick="buyUpgrade('attack')"></button></div>
+                <div class="shop-item"><h3>❤️ Max Health</h3><p>+20 HP</p><div class="shop-stat" id="stat-hp">Lvl: 0</div><button class="buy-btn" id="btn-buy-hp" onclick="buyUpgrade('health')"></button></div>
+                <div class="shop-item"><h3>⏳ Cooldowns</h3><p>-1% CDR</p><div class="shop-stat" id="stat-cdr">Lvl: 0</div><button class="buy-btn" id="btn-buy-cdr" onclick="buyUpgrade('cdr')"></button></div>
+                <div class="shop-item"><h3>🩸 Lifesteal</h3><p>1% Heal</p><div class="shop-stat" id="stat-lifesteal">Lvl: 0</div><button class="buy-btn" id="btn-buy-lifesteal" onclick="buyUpgrade('lifesteal')"></button></div>
+                <div class="shop-item"><h3>🛡️ Ult Shield</h3><p>Invuln after R</p><div class="shop-stat" id="stat-ult">Locked</div><button class="buy-btn" id="btn-buy-ult" onclick="buyUpgrade('ult')">Buy: 2000g</button></div>
+            `;
+            updateShopUI();
+        }
+
+        function updateShopUI() {
+            shopGoldDisplay.innerText = `Gold: ${gold}`;
+            
+            // Update numeric stat buttons
+            const stats = ['attack', 'health', 'cdr', 'lifesteal'];
+            const ids = ['atk', 'hp', 'cdr', 'lifesteal'];
+            
+            stats.forEach((type, i) => {
+                const statEl = document.getElementById(`stat-${ids[i]}`);
+                if (statEl) {
+                    let label = "";
+                    if(type === 'attack') label = `(+${upgrades.attack * 10}%)`;
+                    if(type === 'health') label = `(+${upgrades.health * 20} HP)`;
+                    if(type === 'cdr') label = `(-${upgrades.cdr}%)`;
+                    if(type === 'lifesteal') label = `(${upgrades.lifesteal}%)`;
+                    statEl.innerText = `Lvl: ${upgrades[type]} ${label}`;
+                    updateShopButton(`btn-buy-${ids[i]}`, type, 50);
+                }
+            });
+
+            // FIX: Ult Shield Button color and state logic
+            let btnUlt = document.getElementById('btn-buy-ult');
+            let statUlt = document.getElementById('stat-ult');
+            if(btnUlt) {
+                if (upgrades.ult) {
+                    statUlt.innerText = "Status: OWNED";
+                    btnUlt.innerText = "OWNED";
+                    btnUlt.disabled = true;
+                    btnUlt.style.background = "#555";
+                } else {
+                    statUlt.innerText = "Status: Locked";
+                    btnUlt.innerText = "Buy: 2000g";
+                    btnUlt.disabled = gold < 2000;
+                    // Force grey if unaffordable, green if affordable
+                    btnUlt.style.background = (gold < 2000) ? "#555" : "#27ae60";
+                }
+            }
+        }
+
+        function updateShopButton(id, type, max) {
+            let btn = document.getElementById(id);
+            if (!btn) return;
+            if (upgrades[type] >= max) { btn.innerText = "MAX"; btn.disabled = true; }
+            else { let cost = Math.floor(((type === 'lifesteal') ? 100 : 10) * Math.pow(1.15, upgrades[type])); btn.innerText = `Buy: ${cost}g`; btn.disabled = gold < cost; }
+        }
+
+        function buyUpgrade(type) {
+            if (type === 'ult') {
+                if (gold >= 2000 && !upgrades.ult) { gold -= 2000; upgrades.ult = true; renderStatShop(); }
+            } else {
+                let cost = Math.floor(((type === 'lifesteal') ? 100 : 10) * Math.pow(1.15, upgrades[type]));
+                if (gold >= cost) { gold -= cost; upgrades[type]++; updateShopUI(); }
+            }
+            autoSave();
+        }
+
+        function showTitle() {
+            gameState = 'TITLE';
+            titleScreen.classList.remove('hidden');
+            
+            // Added pauseScreen to this array to ensure it disappears when quitting
+            [levelScreen, gameContainer, shopScreen, upgradeScreen, gameOverScreen, victoryScreen, pauseScreen, characterScreen, deleteConfirmScreen].forEach(el => {
+                if(el) el.classList.add('hidden');
+            });
+
+            // Display record if it exists
+            const recordEl = document.getElementById('infinite-record');
+            if (maxWaveRecord > 0) {
+                recordEl.classList.remove('hidden');
+                recordEl.innerText = `Wave Record: ${maxWaveRecord}`;
+            }
+            tutorialBox.classList.add('hidden');
+        }
+
+        // --- UPDATED LEVEL SELECT FUNCTION ---
+        function showLevelSelect() {
+            gameState = 'LEVEL_SELECT';
+            [titleScreen, shopScreen, gameOverScreen, victoryScreen, gameContainer, pauseScreen, document.getElementById('manage-screen')].forEach(el => el.classList.add('hidden'));
+            levelScreen.classList.remove('hidden');
+
+            for (let i = 1; i <= 10; i++) {
+                const btn = document.getElementById(`btn-lvl-${i}`);
+                if (!btn) continue;
+
+                // Level 1 is always unlocked. Others require previous level in completedLevels array.
+                const isUnlocked = (i === 1) || completedLevels.includes(i - 1);
+                const isFinished = completedLevels.includes(i);
+
+                if (isUnlocked) {
+                    btn.classList.remove('locked');
+                    btn.style.opacity = "1";
+                    btn.style.pointerEvents = "auto";
+                    
+                    const lvl = levels[i];
+                    btn.innerHTML = `<span id="lvl-mark-${i}" class="checkmark ${isFinished ? '' : 'hidden'}">✓</span>
+                                    Zone ${i}: ${lvl.name}<br><small>${lvl.killReq} Kills</small>`;
+                } else {
+                    btn.classList.add('locked');
+                    btn.style.opacity = "0.5";
+                    btn.style.pointerEvents = "none";
+                    btn.innerHTML = `<div class="lock-icon">🔒</div><small>Clear Zone ${i-1}</small>`;
+                }
+            }
+        }
+
+        function startLevel(levelId, loadedData = null) {
+            // If we are entering via Level Select (Campaign), make sure infinite is off
+            if (!loadedData && gameState === 'LEVEL_SELECT') {
+                isInfinite = false;
+            }
+
+            // UPDATED: Allow Level 0 (Tutorial) and Level 1 to always be unlocked
+            const isUnlocked = (levelId === 0) || (levelId === 1) || completedLevels.includes(levelId - 1);
+            
+            // If it's locked AND we aren't loading a save file, stop the function
+            if (!isUnlocked && !loadedData) {
+                console.log("Level attempt blocked: Level is locked.");
+                return; 
+            }
+
+            currentLevelId = levelId;
+            const lvlConfig = levels[levelId];
+            
+            // This correctly sets 3 for tutorial and 20 for Zone 1
+            killRequirement = lvlConfig.killReq; 
+            
+            canvas.style.backgroundColor = lvlConfig.bg;
+            canvas.style.borderColor = lvlConfig.border;
+
+            if (loadedData) {
+                upgrades = loadedData.upgrades || upgrades;
+                gold = loadedData.gold || 0;
+                completedLevels = loadedData.completedLevels || [];
+                player = loadedData.player;
+                enemiesKilled = loadedData.enemiesKilled || 0;
+            } else {
+                player = getDefaultPlayer();
+                enemiesKilled = 0;
+            }
+            
+            abilities = getDefaultAbilities();
+            let cdrMult = 1 - (upgrades.cdr * 0.01); 
+            for(let k in abilities) abilities[k].cooldown = abilities[k].baseCooldown * cdrMult;
+
+            enemies = []; coins = []; enemySpawnTimer = 0; coinSpawnTimer = 0;
+            gameState = 'PLAYING';
+            
+            // UI Transitions
+            [levelScreen, titleScreen, pauseScreen, gameOverScreen, victoryScreen, shopScreen].forEach(el => el.classList.add('hidden'));
+            gameContainer.classList.remove('hidden');
+            
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- GAME LOGIC ---
+
+        // NEW: Lifesteal Logic helper
+        function applyLifesteal(damageDealt) {
+            let lsPercent = isInfinite ? 
+                (infiniteBonuses.lifesteal / 100) : 
+                (upgrades.lifesteal / 100);
+
+            if (lsPercent > 0 && player.hp < player.maxHp) {
+                let healAmount = damageDealt * lsPercent;
+                player.hp = Math.min(player.maxHp, player.hp + healAmount);
+            }
+        }
+
+        function updateEnvironment(deltaTime) {
+            // 1. VICTORY & MODE TRANSITIONS (Centralized Check)
+            if (enemiesKilled >= killRequirement) {
+                if (isTutorial) {
+                    isTutorial = false; 
+                    tutorialBox.classList.add('hidden');
+                    showVictory(); 
+                    return; 
+                }
+                if (isInfinite) {
+                    enemies = []; 
+                    showUpgradeSelection(); 
+                    return; 
+                } else {
+                    showVictory();
+                    return; 
+                }
+            }
+
+            // --- ADDED HERE: TRAIL CLEANUP ---
+            // We update timers and remove old segments before doing anything else
+            for (let i = trailSegments.length - 1; i >= 0; i--) {
+                trailSegments[i].timer -= deltaTime;
+                if (trailSegments[i].timer <= 0) trailSegments.splice(i, 1);
+            }
+
+            // 2. SPAWNING LOGIC
+            if (!isTutorial) {
+                enemySpawnTimer -= deltaTime;
+                if (enemySpawnTimer <= 0 && enemies.length < 35) { 
+                    spawnEnemy(); 
+                    enemySpawnTimer = 800; 
+                }
+                coinSpawnTimer -= deltaTime;
+                if (coinSpawnTimer <= 0) { 
+                    spawnCoin(); 
+                    coinSpawnTimer = 4000; 
+                }
+            } else if (isTutorial && tutorialStep === 5) {
+                // Lesson 6: Spawn exactly up to the killRequirement (3)
+                if (enemies.length + enemiesKilled < killRequirement && enemySpawnTimer <= 0) {
+                    spawnEnemy();
+                    enemySpawnTimer = 1500; 
+                }
+                enemySpawnTimer -= deltaTime;
+            }
+
+            let dmgMult = isInfinite ? infiniteBonuses.atk : (1 + (upgrades.attack * 0.1)); 
+
+            // 3. ENEMY LOOP
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                let e = enemies[i];
+                const dx = player.x - e.x; const dy = player.y - e.y;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                
+                if (dist > 0) { e.x += (dx/dist) * e.speed; e.y += (dy/dist) * e.speed; }
+
+                // Damage Player Logic
+                if (dist < player.size) {
+                    if (player.invulnTimer <= 0) {
+                        let damage = e.damage;
+                        if (player.isBuffered) damage *= 0.5; // FIX: Buffer Bomb 50% reduction
+                        player.hp -= damage;
+                        player.invulnTimer = 500;
+                    }
+                }
+
+                // --- FIX: Orbital Collision ---
+                if (abilities.w.effect && abilities.w.effect.type === 'orbit') {
+                    activeOrbitals.forEach(orb => {
+                        let ox = player.x + Math.cos(abilities.w.effect.angle + orb.offset) * 80;
+                        let oy = player.y + Math.sin(abilities.w.effect.angle + orb.offset) * 80;
+                        let orbDist = Math.sqrt((e.x - ox)**2 + (e.y - oy)**2);
+                        if (orbDist < e.size) {
+                            e.hp -= 10 * dmgMult; // Orbitals do rapid tick damage
+                            applyLifesteal(2 * dmgMult);
+                        }
+                    });
+                }
+                
+                // Trail Damage
+                trailSegments.forEach(t => {
+                    if (Math.sqrt((e.x - t.x)**2 + (e.y - t.y)**2) < e.size + t.size) {
+                        e.hp -= 0.5 * dmgMult;
+                        applyLifesteal(0.5 * dmgMult);
+                    }
+                });
+
+                if (dist < (player.size/2 + e.size/2)) {
+                    if (player.dashTimer > 0 && upgrades.dash) {
+                        let dashDmg = 80 * dmgMult;
+                        e.hp -= dashDmg;
+                        applyLifesteal(dashDmg); 
+                        e.x -= (dx/dist) * 50; e.y -= (dy/dist) * 50;
+                    } else if (player.invulnTimer <= 0 && player.dashTimer <= 0) {
+                        player.hp -= e.damage;
+                        player.invulnTimer = 500; 
+                        player.x += (dx/dist) * 20; player.y += (dy/dist) * 20;
+                        player.targetX = player.x; player.targetY = player.y;
+                    }
+                }
+
+                if (abilities.q.effect) {
+                    let q = abilities.q.effect;
+                    let qDist = Math.sqrt((e.x - q.x)**2 + (e.y - q.y)**2);
+                    
+                    if (qDist < e.size/2 + q.size) {
+                        let qDmg = (abilities.q.baseDmg || 60) * dmgMult;
+
+                        if (q.pierce !== undefined) {
+                            // --- PIERCING Q LOGIC ---
+                            if (!q.hitList.includes(e)) {
+                                e.hp -= qDmg;
+                                applyLifesteal(qDmg);
+                                q.hitList.push(e);
+                                q.pierce--;
+                                if (q.pierce <= 0) abilities.q.effect = null;
+                            }
+                        } else {
+                            // --- BASE Q LOGIC (Big Red Bullet) ---
+                            e.hp -= qDmg;
+                            applyLifesteal(qDmg);
+                            abilities.q.effect = null; // Disappears immediately on 1st hit
+                        }
+                    }
+                }
+                if (abilities.w.effect) {
+                    let wDist = Math.sqrt((e.x - player.x)**2 + (e.y - player.y)**2);
+                    if (wDist < abilities.w.effect.radius + e.size/2) {
+                        let wDmg = abilities.w.baseDmg * dmgMult;
+                        e.hp -= wDmg; applyLifesteal(wDmg);
+                    }
+                }
+                if (abilities.r.effect) {
+                    let rDist = Math.sqrt((e.x - player.x)**2 + (e.y - player.y)**2);
+                    if (rDist < abilities.r.effect.radius + e.size/2) {
+                        let rDmg = abilities.r.baseDmg * dmgMult;
+                        e.hp -= rDmg; applyLifesteal(rDmg);
+                    }
+                }
+/*
+                // W/R Explosion Collision
+        if (abilities.w.effect && abilities.w.effect.radius !== undefined) {
+            if (Math.sqrt((e.x - player.x)**2 + (e.y - player.y)**2) < abilities.w.effect.radius + e.size) {
+                e.hp -= 100 * dmgMult;
+            }
+        }
+*/
+                // --- ENEMY DEATH ---
+                if (e.hp <= 0) {
+                    enemiesKilled++;
+                    if (!isInfinite && !isTutorial) gold += e.goldReward;
+                    enemies.splice(i, 1); // Always remove enemy from array
+                }
+            }
+
+            // 4. COIN LOOP
+            for (let i = coins.length - 1; i >= 0; i--) {
+                let c = coins[i];
+                let dist = Math.sqrt((player.x - c.x)**2 + (player.y - c.y)**2);
+                if (dist < player.size + c.size) { 
+                    if (!isTutorial) gold += c.value; 
+                    coins.splice(i, 1); 
+                    if (isTutorial && tutorialStep === 0) advanceTutorial("coin");
+                }
+            }
+
+            if (player.hp <= 0) { autoSave(); gameOver(); }
+        }
+
+        // Remaining physics, draw, input functions remain largely same...
+        function spawnEnemy() {
+            let x, y;
+            if (Math.random() < 0.5) { 
+                x = Math.random() < 0.5 ? -40 : canvas.width + 40; 
+                y = Math.random() * canvas.height; 
+            } else { 
+                x = Math.random() * canvas.width; 
+                y = Math.random() < 0.5 ? -40 : canvas.height + 40; 
+            }
+
+            // Pick enemy type. 
+            let typeId;
+            if (isInfinite) {
+                typeId = (Math.floor(Math.random() * Math.min(10, currentWave)) + 1);
+            } else {
+                // If level 0 (Tutorial), spawn Slimes (Type 1). Otherwise use currentLevelId.
+                typeId = (currentLevelId === 0) ? 1 : currentLevelId;
+            }
+            
+            const stats = enemyTypes[typeId];
+            const scale = isInfinite ? (1 + (currentWave * 0.2)) : 1;
+
+            const newEnemy = { 
+                x: x, y: y, 
+                hp: stats.hp * scale, 
+                maxHp: stats.hp * scale, 
+                speed: stats.speed, 
+                damage: stats.dmg * scale, 
+                size: stats.size, 
+                color: stats.color, 
+                goldReward: stats.goldReward,
+                id: typeId 
+            };
+
+            enemies.push(newEnemy);
+        }
+
+        function spawnCoin() { let x = Math.random() * (canvas.width - 40) + 20; let y = Math.random() * (canvas.height - 40) + 20; coins.push({ x: x, y: y, size: 12, value: 10 }); }
+
+        function updatePhysics(dt) {
+            if (player.invulnTimer > 0) player.invulnTimer -= dt;
+            
+            // Update Cooldowns
+            for (let k in abilities) { 
+                if (abilities[k].onCooldown) { 
+                    abilities[k].timer -= dt; 
+                    if (abilities[k].timer <= 0) abilities[k].onCooldown = false; 
+                } 
+            }
+
+            // Handle Active Orbital Rotation
+            if (abilities.w.effect && abilities.w.effect.type === 'orbit') {
+                abilities.w.effect.timer -= dt;
+                abilities.w.effect.angle += 0.005 * dt; // Rotation speed
+                if (abilities.w.effect.timer <= 0) {
+                    abilities.w.effect = null;
+                    activeOrbitals = [];
+                }
+            }
+
+            // Handle Buffer Bomb Timer
+            if (abilities.w.effect && abilities.w.effect.type === 'bomb') {
+                abilities.w.effect.timer -= dt;
+                if (abilities.w.effect.timer <= 0) {
+                    // Trigger Explosion
+                    abilities.w.effect = { x: player.x, y: player.y, radius: 0, maxRadius: 200, color: 'rgba(255, 100, 0, 0.7)' };
+                    player.isBuffered = false;
+                }
+            }
+            
+            // --- FIX: Update movement/aim direction to face the mouse cursor ---
+            const faceDx = mousePos.x - player.x;
+            const faceDy = mousePos.y - player.y;
+            const faceDist = Math.sqrt(faceDx * faceDx + faceDy * faceDy);
+            if (faceDist > 0) {
+                player.lastDirX = faceDx / faceDist;
+                player.lastDirY = faceDy / faceDist;
+            }
+
+            const dx = player.targetX - player.x, dy = player.targetY - player.y;
+            const dist = Math.sqrt(dx*dx + dy*dy);
+
+            if (player.dashTimer > 0) {
+                // Use the saved mouse direction for the dash speed
+                player.x += player.lastDirX * player.speed * 4;
+                player.y += player.lastDirY * player.speed * 4;
+                player.dashTimer -= dt;
+
+                // Leave segments behind while dashing if e_trail is active
+                if (abilities.e.effect && abilities.e.effect.isTrailDash) {
+                    trailSegments.push({ x: player.x, y: player.y, timer: 5000, size: 20 });
+                }
+                
+                // Stop the player from trying to move to the old target while dashing
+                player.targetX = player.x;
+                player.targetY = player.y;
+
+                // NEW: Clean up the effect flag once the dash is finished
+                if (player.dashTimer <= 0) {
+                    abilities.e.effect = null;
+                }
+
+            } else if (dist > player.speed) {
+                player.x += (dx/dist) * player.speed;
+                player.y += (dy/dist) * player.speed;
+            }
+
+            // Keep player inside canvas
+            player.x = Math.max(15, Math.min(canvas.width - 15, player.x));
+            player.y = Math.max(15, Math.min(canvas.height - 15, player.y));
+
+            // Tutorial Logic
+            if (isTutorial && tutorialStep < tutorialSteps.length) {
+                if (tutorialStep === 0 && (dist > player.speed)) advanceTutorial("move");
+                if (tutorialStep === 1) {
+                    const aimDist = Math.sqrt((mousePos.x - player.x)**2 + (mousePos.y - player.y)**2);
+                    if (aimDist > 100) advanceTutorial("aim");
+                }
+            }
+        }
+      
+
+        function updateCooldowns(dt) { for (const key in abilities) { if (abilities[key].onCooldown) { abilities[key].timer -= dt; if (abilities[key].timer <= 0) { abilities[key].onCooldown = false; abilities[key].timer = 0; } } } }
+
+        function drawGame() {
+
+            document.getElementById('kill-counter').innerText = isInfinite ? `Wave ${currentWave} | Kills: ${enemiesKilled}/${killRequirement}` : `Kills: ${enemiesKilled}/${killRequirement}`;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Trail
+            trailSegments.forEach(t => {
+                ctx.fillStyle = `rgba(255, 69, 0, ${t.timer / 5000})`;
+                ctx.beginPath(); ctx.arc(t.x, t.y, t.size, 0, Math.PI * 2); ctx.fill();
+            });
+
+            // Draw Coins
+            coins.forEach(c => {
+                ctx.beginPath(); ctx.arc(c.x, c.y, c.size, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffd700'; ctx.fill();
+                ctx.lineWidth = 2; ctx.strokeStyle = '#d4af37'; ctx.stroke();
+                // Shine effect on coin
+                ctx.fillStyle = "rgba(255,255,255,0.5)";
+                ctx.beginPath(); ctx.arc(c.x - 3, c.y - 3, 3, 0, Math.PI*2); ctx.fill();
+            });
+
+            // Draw Enemies
+           enemies.forEach(e => {
+                const angle = Math.atan2(player.y - e.y, player.x - e.x);
+                // We pass e.id (the enemy type index) so the shapes draw correctly
+                drawEntity(e.x, e.y, e.size, e.color, angle, e.hp / e.maxHp, e.id);
+            });
+
+            // Draw Orbitals
+            if (abilities.w.effect && abilities.w.effect.type === 'orbit') {
+                activeOrbitals.forEach(orb => {
+                    let ox = player.x + Math.cos(abilities.w.effect.angle + orb.offset) * 80;
+                    let oy = player.y + Math.sin(abilities.w.effect.angle + orb.offset) * 80;
+                    ctx.fillStyle = '#00ffff';
+                    ctx.beginPath(); ctx.arc(ox, oy, 10, 0, Math.PI*2); ctx.fill();
+                    ctx.shadowBlur = 10; ctx.shadowColor = '#00ffff';
+                });
+                ctx.shadowBlur = 0;
+            }
+
+            // Draw Buffer Bomb Aura
+            if (abilities.w.effect && abilities.w.effect.type === 'bomb') {
+                ctx.strokeStyle = `rgba(255, 165, 0, ${0.3 + Math.sin(Date.now()/100) * 0.2})`;
+                ctx.lineWidth = 5;
+                ctx.beginPath(); ctx.arc(player.x, player.y, player.size + 10, 0, Math.PI*2); ctx.stroke();
+            }
+
+            // Draw AoE/Ult Explosions
+            [abilities.w, abilities.r].forEach(a => {
+                if (a.effect && a.effect.radius !== undefined) {
+                    ctx.beginPath(); ctx.arc(player.x, player.y, a.effect.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = a.effect.color; ctx.fill();
+                    a.effect.radius += 5;
+                    if (a.effect.radius > a.effect.maxRadius) a.effect = null;
+                }
+            });
+
+            // Draw Abilities (Existing logic, but simplified)
+            if (abilities.q.effect) {
+                let e = abilities.q.effect;
+                ctx.fillStyle = e.color; 
+                ctx.beginPath(); ctx.arc(e.x, e.y, e.size, 0, Math.PI*2); ctx.fill();
+                e.x += e.vx; e.y += e.vy; e.distanceTraveled += Math.sqrt(e.vx**2 + e.vy**2);
+                if (e.distanceTraveled > e.maxDistance) abilities.q.effect = null;
+            }
+            // ... (keep your existing W, E, R drawing code here) ...
+            if (abilities.w.effect) {
+                let e = abilities.w.effect; e.x = player.x; e.y = player.y;
+                ctx.beginPath(); ctx.arc(e.x, e.y, e.radius, 0, Math.PI*2);
+                ctx.fillStyle = e.color; ctx.fill(); e.radius += 5;
+                if (e.radius > e.maxRadius) abilities.w.effect = null;
+            }
+            /*
+            if (abilities.e.effect) {
+                let e = abilities.e.effect;
+                if(player.dashTimer <= 0) e.positions.push({ x: player.x, y: player.y });
+                if (e.positions.length > e.lifetime) e.positions.shift();
+                for (let i = 0; i < e.positions.length; i++) {
+                    ctx.fillStyle = `rgba(74, 144, 226, ${i/e.positions.length * 0.3})`;
+                    ctx.beginPath(); ctx.arc(e.positions[i].x, e.positions[i].y, player.size/2, 0, Math.PI*2); ctx.fill();
+                }
+                if (abilities.e.timer <= abilities.e.cooldown - 500) abilities.e.effect = null;
+            }*/
+           // Safe Drawing for E
+            if (abilities.e.effect && abilities.e.effect.positions) {
+                let e = abilities.e.effect;
+                for (let i = 0; i < e.positions.length; i++) {
+                    ctx.fillStyle = `rgba(74, 144, 226, ${i/e.positions.length * 0.3})`;
+                    ctx.beginPath(); ctx.arc(e.positions[i].x, e.positions[i].y, player.size/2, 0, Math.PI*2); ctx.fill();
+                }
+            }
+            if (abilities.r.effect) {
+                let e = abilities.r.effect; e.x = player.x; e.y = player.y;
+                ctx.beginPath(); ctx.arc(e.x, e.y, e.radius, 0, Math.PI*2);
+                ctx.fillStyle = e.color; ctx.fill(); e.radius += 4;
+                if (e.radius > e.maxRadius) abilities.r.effect = null;
+            }
+
+            // Draw Player
+            const playerAngle = Math.atan2(mousePos.y - player.y, mousePos.x - player.x);
+            drawEntity(player.x, player.y, player.size, player.color, playerAngle, player.hp / player.maxHp, 'player');
+
+            if (clickMarker.visible && clickMarker.timer > 0) {
+                ctx.strokeStyle = '#00ff00'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(clickMarker.x - 5, clickMarker.y - 5); ctx.lineTo(clickMarker.x + 5, clickMarker.y + 5);
+                ctx.moveTo(clickMarker.x + 5, clickMarker.y - 5); ctx.lineTo(clickMarker.x - 5, clickMarker.y + 5);
+                ctx.stroke(); clickMarker.timer--;
+            }
+
+            updateUI();
+        }
+
+        function drawAccessory(ctx, acc, size) {
+            if (!acc || acc.type === 'none') return;
+            ctx.fillStyle = acc.color;
+            ctx.strokeStyle = "#000";
+            ctx.lineWidth = 2;
+
+            switch(acc.type) {
+                case 'triangle': // Wizard Hat (Top-down View)
+                    // Shift back so it doesn't cover the eyes at size/4
+                    const hOffset = -size / 6; 
+                    const bRad = size * 0.3;   // Smaller Brim
+                    const cRad = size * 0.15;  // Smaller Crown
+
+                    // 1. Draw the Brim (Shifted back)
+                    ctx.beginPath();
+                    ctx.arc(hOffset, 0, bRad, 0, Math.PI * 2);
+                    ctx.fillStyle = "#2a004d"; // Deep Dark Purple
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // 2. Create Radial Gradient centered on the new offset
+                    const hGrad = ctx.createRadialGradient(hOffset, 0, 0, hOffset, 0, cRad);
+                    hGrad.addColorStop(0, "#9b59b6"); // Highlight
+                    hGrad.addColorStop(1, "#2a004d"); // Base
+
+                    // 3. Draw the Crown
+                    ctx.beginPath();
+                    ctx.arc(hOffset, 0, cRad, 0, Math.PI * 2);
+                    ctx.fillStyle = hGrad;
+                    ctx.fill();
+                    ctx.stroke();
+                    break;
+                case 'horns':
+                    ctx.beginPath();
+                    ctx.moveTo(-size/6, -size/3); ctx.lineTo(size/6, -size/1.5); ctx.lineTo(0, -size/3);
+                    ctx.fill(); ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-size/6, size/3); ctx.lineTo(size/6, size/1.5); ctx.lineTo(0, size/3);
+                    ctx.fill(); ctx.stroke();
+                    break;
+                case 'crown': 
+                    ctx.beginPath();
+                    // Start at the top peak (far left)
+                    ctx.moveTo(-size/2, -size/3);
+                    // Dip in towards the base
+                    ctx.lineTo(-size/3, -size/6);
+                    // Middle peak (far left)
+                    ctx.lineTo(-size/2, 0);
+                    // Dip in towards the base
+                    ctx.lineTo(-size/3, size/6);
+                    // Bottom peak (far left)
+                    ctx.lineTo(-size/2, size/3);
+                    // Right edge of the crown (the base)
+                    ctx.lineTo(-size/4, size/3);
+                    ctx.lineTo(-size/4, -size/3);
+                    ctx.closePath();
+                    ctx.fill(); ctx.stroke();
+                    break;
+                case 'wings': // Adjusted coordinates for visibility
+                    ctx.globalAlpha = 0.8;
+                    // Top Wing
+                    ctx.beginPath();
+                    ctx.moveTo(-size/4, -size/4);
+                    ctx.bezierCurveTo(-size, -size, -size, 0, -size/4, 0);
+                    ctx.fill(); ctx.stroke();
+                    // Bottom Wing
+                    ctx.beginPath();
+                    ctx.moveTo(-size/4, size/4);
+                    ctx.bezierCurveTo(-size, size, -size, 0, -size/4, 0);
+                    ctx.fill(); ctx.stroke();
+                    ctx.globalAlpha = 1.0;
+                    break;
+            }
+        }
+
+        function drawEntity(x, y, size, color, angle, hpRatio, type) {
+            ctx.save();
+            ctx.translate(x, y);
+            
+            // 1. Draw HP Bar
+            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillRect(-size, -size - 15, size * 2, 6);
+            ctx.fillStyle = hpRatio > 0.3 ? '#00ff00' : '#ff0000';
+            ctx.fillRect(-size, -size - 15, (size * 2) * hpRatio, 6);
+
+            // 2. Body Rotation
+            ctx.rotate(angle);
+
+            // 3. Draw Unique Shapes based on Type
+            ctx.beginPath();
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = color;
+
+           if (type === 'player') {
+                // Use player.shape instead of the global equippedSkin
+                if (player.shape === 'circle') {
+                    ctx.arc(0, 0, size / 2, 0, Math.PI * 2);
+                } else {
+                    ctx.rect(-size/2, -size/2, size, size);
+                }
+                ctx.fillStyle = color;
+                if (player.invulnTimer > 0 && Math.floor(Date.now() / 50) % 2 === 0) ctx.fillStyle = "#fff";
+                ctx.fill();
+                // Visor/Eyes
+                ctx.fillStyle = "#fff";
+                ctx.fillRect(size/4, -size/4, 4, size/2); 
+            }
+            else if (type === 1) { // Slime
+                ctx.arc(0, 0, size / 2, 0, Math.PI * 2);
+                ctx.fillStyle = color; ctx.fill();
+                // Blobs
+                ctx.arc(-size/4, -size/4, size/4, 0, Math.PI*2); ctx.fill();
+            }
+            else if (type === 2 || type === 10) { // Golem / Knight (Armor)
+                ctx.rect(-size/2, -size/2, size, size);
+                ctx.fillStyle = color; ctx.fill();
+                ctx.strokeStyle = "#000"; ctx.lineWidth = 2; ctx.stroke();
+            }
+            else if (type === 3 || type === 5 || type === 7) { // Imp / Spider / Scorpion (Spiky)
+                ctx.moveTo(size/2, 0);
+                ctx.lineTo(-size/2, size/2);
+                ctx.lineTo(-size/4, 0);
+                ctx.lineTo(-size/2, -size/2);
+                ctx.closePath();
+                ctx.fillStyle = color; ctx.fill();
+            }
+            else { // Wisps / Wraiths / Others (Ethereal)
+                ctx.arc(0, 0, size / 2, 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.globalAlpha = 0.7;
+                ctx.fill();
+                ctx.globalAlpha = 1.0;
+            }
+            
+            // ADD THIS: Draw Accessory if it's the player
+            if (type === 'player' && equippedAccessory) {
+                drawAccessory(ctx, equippedAccessory, size);
+            }
+
+            // 4. Eyes (Make them look at the target)
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "white";
+            ctx.beginPath();
+            ctx.arc(size/4, -size/6, 3, 0, Math.PI*2);
+            ctx.arc(size/4, size/6, 3, 0, Math.PI*2);
+            ctx.fill();
+            
+            // Pupils
+            ctx.fillStyle = "black";
+            ctx.beginPath();
+            ctx.arc(size/3, -size/6, 1.5, 0, Math.PI*2);
+            ctx.arc(size/3, size/6, 1.5, 0, Math.PI*2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function updateUI() {
+            let hpPercent = Math.max(0, (player.hp / player.maxHp) * 100);
+            hpBar.style.width = hpPercent + '%';
+            hpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+            killCounter.textContent = `Kills: ${enemiesKilled}/${killRequirement}`;
+            goldDisplay.textContent = `Gold: ${gold}`;
+            for(let k in cdUI) { cdUI[k].textContent = abilities[k].onCooldown ? `${k.toUpperCase()}: ${Math.ceil(abilities[k].timer/1000)}s` : `${k.toUpperCase()}: Ready`; }
+        }
+
+        function gameLoop(timestamp) {
+            if (gameState !== 'PLAYING') return;
+            const deltaTime = timestamp - lastTime; lastTime = timestamp;
+            updatePhysics(deltaTime); updateEnvironment(deltaTime); drawGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        let activeOrbitals = [];
+        let activeTrails = [];
+
+        function useAbility(key) {
+            const abilityId = equippedAbilities[key];
+            abilities.e.extraUsed = false; // Reset double dash usage on any ability use
+            const abState = abilities[key];
+            
+            if (!abState.onCooldown) {
+                abState.onCooldown = true;
+                // Use custom cooldown if defined in database, else default
+                abState.timer = allAbilities[abilityId].cooldown || abState.baseCooldown;
+
+                switch (abilityId) {
+                    case 'q_basic':
+                        abilities.q.effect = { x: player.x, y: player.y, vx: player.lastDirX * 12, vy: player.lastDirY * 12, size: 15, color: '#ff4f4f', distanceTraveled: 0, maxDistance: 400 };
+                        break;
+                    case 'q_pierce':
+                        abilities.q.effect = { x: player.x, y: player.y, vx: player.lastDirX * 14, vy: player.lastDirY * 14, size: 6, color: '#3498db', distanceTraveled: 0, maxDistance: 600, pierce: 2 + upgrades.q_pierce, hitList: [] };
+                        break;
+                    case 'w_basic':
+                        abilities.w.effect = { x: player.x, y: player.y, radius: 0, maxRadius: 100, color: 'rgba(255, 255, 0, 0.5)' };
+                        break;
+                    case 'w_orbit':
+                        abilities.w.effect = { type: 'orbit', timer: 5000, angle: 0 };
+                        activeOrbitals = [0, 1, 2].map(i => ({ offset: (Math.PI * 2 / 3) * i }));
+                        break;
+                    case 'w_detonate':
+                        abilities.w.effect = { type: 'bomb', timer: 5000 };
+                        player.isBuffered = true; // Flag for damage reduction
+                        break;
+                    case 'e_basic':
+                        player.dashTimer = 200;
+                        break;
+                    // Inside function useAbility(key) -> switch (abilityId)
+                    case 'e_double':
+                        player.dashTimer = 400; // FIX: Changed from 200 to 400 to make it twice as long
+                        abState.dashChargesUsed++;
+                        
+                        if (abState.dashChargesUsed < 2) {
+                            // Allow the second dash immediately after a tiny delay
+                            setTimeout(() => {
+                                abState.onCooldown = false;
+                                abState.timer = 0;
+                            }, 100);
+                        } else {
+                            // Reset counter and start the real cooldown after the 2nd dash
+                            abState.dashChargesUsed = 0;
+                        }
+                        break;
+                    case 'e_trail':
+                        player.dashTimer = 200;
+                        // Initialize effect correctly to avoid drawing crashes
+                        abilities.e.effect = { isTrailDash: true }; 
+                        break;
+                    case 'r_basic':
+                        abilities.r.effect = { x: player.x, y: player.y, radius: 0, maxRadius: 250, color: 'rgba(128, 0, 128, 0.4)' };
+                        if (upgrades.ult) player.invulnTimer = 2000;
+                        break;
+                }
+            }
+
+            // Trigger tutorial progression
+            if (isTutorial) advanceTutorial(key.toLowerCase());
+        }
+
+        canvas.addEventListener('mousedown', e => { if (gameState === 'PLAYING' && e.button === 2) { isRightClicking = true; player.targetX = e.clientX; player.targetY = e.clientY; player.isMoving = true; clickMarker = { x: player.targetX, y: player.targetY, visible: true, timer: 10 }; }});
+        canvas.addEventListener('mousemove', e => { mousePos.x = e.clientX; mousePos.y = e.clientY; if (gameState === 'PLAYING' && isRightClicking) { player.targetX = mousePos.x; player.targetY = mousePos.y; player.isMoving = true; clickMarker = { x: player.targetX, y: player.targetY, visible: true, timer: 10 }; }});
+        window.addEventListener('mouseup', e => { if (e.button === 2) isRightClicking = false; });
+        document.addEventListener('keydown', e => {
+            if (e.key === "Escape") togglePause();
+            if (gameState === 'PLAYING' && ['q', 'w', 'e', 'r'].includes(e.key.toLowerCase())) useAbility(e.key.toLowerCase());
+        });
+
+        function saveGame() {
+            const data = { 
+                levelId: currentLevelId, 
+                player: player, 
+                gold: gold, 
+                completedLevels: completedLevels, 
+                upgrades: upgrades, 
+                maxWaveRecord: maxWaveRecord,
+                unlockedSkins: unlockedSkins,
+                equippedSkin: equippedSkin,
+                unlockedAccessories: unlockedAccessories,
+                equippedAccessory: equippedAccessory,
+                ownedAbilities: ownedAbilities,      // Added
+                equippedAbilities: equippedAbilities, // Added
+                timestamp: new Date()
+            };
+            const blob = new Blob([JSON.stringify(data)], {type: "text/json"});
+            const link = document.createElement('a'); 
+            link.href = URL.createObjectURL(blob); 
+            link.download = "moboi_full_save.json"; 
+            link.click();
+        }
+
+        function triggerLoad() { document.getElementById('file-input').click(); }
+
+        function loadGameFile(input) {
+            const file = input.files[0]; if (!file) return;
+            const r = new FileReader();
+            r.onload = e => { 
+                try { 
+                    const d = JSON.parse(e.target.result); 
+                    // Restore all fields
+                    if (d.gold !== undefined) gold = d.gold;
+                    if (d.completedLevels) completedLevels = d.completedLevels;
+                    if (d.upgrades) upgrades = d.upgrades;
+                    if (d.maxWaveRecord !== undefined) maxWaveRecord = d.maxWaveRecord;
+                    if (d.unlockedSkins) unlockedSkins = d.unlockedSkins;
+                    if (d.equippedSkin) equippedSkin = d.equippedSkin;
+                    if (d.unlockedAccessories) unlockedAccessories = d.unlockedAccessories;
+                    if (d.equippedAccessory) equippedAccessory = d.equippedAccessory;
+                    if (d.ownedAbilities) ownedAbilities = d.ownedAbilities;
+                    if (d.equippedAbilities) equippedAbilities = d.equippedAbilities;
+                    
+                    if (d.levelId) {
+                        startLevel(d.levelId, d); 
+                    }
+                    alert("Save File Loaded Successfully!");
+                } catch(err) { alert("Save file invalid"); console.error(err); } 
+            };
+            r.readAsText(file); input.value = '';
+        }
+
+        // --- UPDATED PAUSE LOGIC ---
+        function togglePause() {
+            if (gameState === 'PLAYING') {
+                gameState = 'PAUSED';
+                pauseScreen.classList.remove('hidden');
+            } else if (gameState === 'PAUSED') {
+                resumeGame();
+            } else if (gameState === 'UPGRADE_PICKER') {
+                // If we hit ESC during upgrade picking, we pause the "Upgrading" state
+                gameState = 'PAUSED_PICKER';
+                pauseScreen.classList.remove('hidden');
+            } else if (gameState === 'PAUSED_PICKER') {
+                // Return to the picker
+                gameState = 'UPGRADE_PICKER';
+                pauseScreen.classList.add('hidden');
+            }
+        }
+        
+        function resumeGame() {
+            // Only allow resuming into the game loop if we were actually playing
+            if (gameState === 'PAUSED') {
+                gameState = 'PLAYING';
+                pauseScreen.classList.add('hidden');
+                lastTime = performance.now();
+                requestAnimationFrame(gameLoop);
+            } else if (gameState === 'PAUSED_PICKER') {
+                gameState = 'UPGRADE_PICKER';
+                pauseScreen.classList.add('hidden');
+            }
+        }
+        
+        function gameOver() { gameState = 'GAME_OVER'; gameContainer.classList.add('hidden'); gameOverScreen.classList.remove('hidden'); }
+        
+        function showVictory() { 
+            gameState = 'VICTORY'; 
+            const vicTitle = victoryScreen.querySelector('h1');
+            const vicText = victoryScreen.querySelector('p');
+
+            if (currentLevelId === 0) {
+                // Handle Tutorial End
+                vicTitle.innerText = "TUTORIAL COMPLETE!";
+                vicText.innerText = "You are ready for battle.";
+                isTutorial = false; // Ensure tutorial flag is cleared
+            } else {
+                // Handle Normal Level End
+                vicTitle.innerText = "VICTORY!";
+                vicText.innerText = `Zone ${currentLevelId} Cleared`;
+                
+                // Add to completed list if not already there
+                if(!completedLevels.includes(currentLevelId)) {
+                    completedLevels.push(currentLevelId); 
+                }
+            }
+
+            gameContainer.classList.add('hidden'); 
+            victoryScreen.classList.remove('hidden'); 
+            autoSave();
+        }
+
+        function startInfiniteMode() {
+            isInfinite = true;
+            currentWave = 1;
+            // Start with strictly base rogue stats
+            infiniteBonuses = { atk: 1.0, hp: 0, cdr: 0, lifesteal: 0, speed: 0 };
+            // NEW: Ensure shop-purchased mechanical upgrades are disabled for Infinite Mode
+            upgrades.dash = false;
+            upgrades.ult = false;
+            startLevel(1); 
+        }
+
+        function showUpgradeSelection() {
+            gameState = 'UPGRADE_PICKER'; // NEW STATE
+            upgradeScreen.classList.remove('hidden');
+            const container = document.getElementById('upgrade-options');
+            container.innerHTML = '';
+            
+            // 1. Define the base pool
+            const pool = [
+                { id: 'atk', name: 'Attack Power', desc: 'Increases all damage dealt.', val: 15 },
+                { id: 'hp', name: 'Vitality', desc: 'Increases Maximum HP.', val: 50 },
+                { id: 'cdr', name: 'Haste', desc: 'Reduces ability cooldowns.', val: 5 },
+                { id: 'lifesteal', name: 'Vampirism', desc: 'Heal from damage dealt.', val: 3 },
+                { id: 'speed', name: 'Agility', desc: 'Move faster.', val: 0.5 }
+            ];
+
+            // 2. Shuffle or pick 3 unique items from the pool
+            const shuffledPool = pool.sort(() => 0.5 - Math.random());
+            const selectedUpgrades = shuffledPool.slice(0, 3); // Pick the first 3 unique types
+
+            // Rarity Scaling Logic
+            const getRarity = () => {
+                const roll = Math.random() * 100 + (currentWave * 0.7); 
+                if (roll > 96) return { name: 'Legendary', mult: 4, class: 'rarity-legendary' };
+                if (roll > 85) return { name: 'Epic', mult: 2.5, class: 'rarity-epic' };
+                if (roll > 65) return { name: 'Rare', mult: 1.5, class: 'rarity-rare' };
+                return { name: 'Common', mult: 1, class: 'rarity-common' };
+            };
+
+            // 3. Create the cards
+            selectedUpgrades.forEach(type => {
+                const rarity = getRarity();
+                const finalVal = (type.id === 'atk') ? (type.val * rarity.mult / 100) : (type.val * rarity.mult);
+                
+                const card = document.createElement('div');
+                card.className = `upgrade-card ${rarity.class}`;
+                card.innerHTML = `
+                    <small>${rarity.name.toUpperCase()}</small>
+                    <h3>${type.name}</h3>
+                    <p>${type.desc}</p>
+                    <div class="upgrade-val">+${Math.round(finalVal * 100)/100}${type.id === 'hp' || type.id === 'speed' ? '' : '%'}</div>
+                `;
+
+                card.onclick = () => {
+                    // Apply Bonus
+                    if(type.id === 'atk') infiniteBonuses.atk += finalVal;
+                    else infiniteBonuses[type.id] += finalVal;
+                    
+                    // Re-sync player stats immediately
+                    if (type.id === 'hp') {
+                        player.maxHp += finalVal;
+                        player.hp = player.maxHp; // Heal to full on HP upgrade
+                    } else {
+                        player.hp = player.maxHp; // Heal anyway on wave clear
+                    }
+
+                    if (type.id === 'speed') player.speed += finalVal;
+
+                    // Immediate Cooldown Update if CDR was picked
+                    if (type.id === 'cdr') {
+                        const cdrMult = (1 - (upgrades.cdr * 0.01)) * (1 - (infiniteBonuses.cdr / 100));
+                        for (let k in abilities) {
+                            abilities[k].cooldown = abilities[k].baseCooldown * cdrMult;
+                        }
+                    }
+                    gameState = 'PLAYING';
+                    upgradeScreen.classList.add('hidden');
+                    nextWave(); 
+                };
+                container.appendChild(card);
+            });
+        }
+
+        function nextWave() {
+            // NEW: Update record before incrementing
+            if (currentWave > maxWaveRecord) {
+                maxWaveRecord = currentWave;
+            }
+
+            currentWave++;
+            enemiesKilled = 0;
+            killRequirement = 15 + (currentWave * 10); 
+            enemies = [];
+            
+            const themeId = ((currentWave - 1) % 10) + 1;
+            canvas.style.backgroundColor = levels[themeId].bg;
+            canvas.style.borderColor = levels[themeId].border;
+
+            gameState = 'PLAYING';
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+
+            autoSave(); // Save progression after each wave
+        }
+
+        function showCharacterSelect() {
+            gameState = 'CHARACTER_SELECT';
+            characterScreen.classList.remove('hidden');
+            titleScreen.classList.add('hidden');
+            
+            // NEW: Set index to currently equipped skin
+            skinIndex = skins.findIndex(s => s.name === equippedSkin.name);
+            if (skinIndex === -1) skinIndex = 4; // Fallback
+            
+            updateSkinPreview();
+        }
+
+        function toggleSelectorMode() {
+            selectorMode = selectorMode === 'SKINS' ? 'ACCESSORIES' : 'SKINS';
+            document.getElementById('selector-title').innerText = selectorMode === 'SKINS' ? 'EQUIP SKIN' : 'ACCESSORIES';
+            updateSkinPreview();
+        }
+
+        function cycleSkin(dir) {
+            if (selectorMode === 'SKINS') {
+                skinIndex = (skinIndex + dir + skins.length) % skins.length;
+            } else {
+                accessoryIndex = (accessoryIndex + dir + accessories.length) % accessories.length;
+            }
+            updateSkinPreview();
+        }
+
+        function updateSkinPreview() {
+            const goldDisp = document.getElementById('char-gold-display');
+            const btn = document.getElementById('equip-buy-btn');
+            goldDisp.innerText = `Gold: ${gold}`;
+
+            let currentItem, isUnlocked, isEquipped;
+            
+            // Logic: Decide what to show based on the tab
+            let displaySkin = equippedSkin; 
+            let displayAcc = equippedAccessory;
+
+            if (selectorMode === 'SKINS') {
+                currentItem = skins[skinIndex];
+                displaySkin = currentItem; // Show the skin we are looking at
+                isUnlocked = unlockedSkins.includes(skinIndex);
+                isEquipped = equippedSkin.name === currentItem.name;
+            } else {
+                currentItem = accessories[accessoryIndex];
+                displayAcc = currentItem.type === 'none' ? null : currentItem; // Show the accessory we are looking at
+                isUnlocked = unlockedAccessories.includes(accessoryIndex);
+                isEquipped = (equippedAccessory && equippedAccessory.name === currentItem.name) || (!equippedAccessory && currentItem.type === 'none');
+            }
+
+            document.getElementById('skin-name').innerText = currentItem.name;
+
+            // Update Button State
+            if (isEquipped) {
+                btn.innerText = "EQUIPPED";
+                btn.disabled = true;
+                btn.style.background = "#555";
+            } else if (isUnlocked) {
+                btn.innerText = "SELECT";
+                btn.disabled = false;
+                btn.style.background = "#ffd700";
+            } else {
+                btn.innerText = `BUY: ${currentItem.cost}g`;
+                btn.disabled = gold < currentItem.cost;
+                btn.style.background = gold >= currentItem.cost ? "#27ae60" : "#555";
+            }
+
+            // DRAW PREVIEW
+            pCtx.clearRect(0, 0, 150, 150);
+            pCtx.save();
+            pCtx.translate(75, 75);
+            
+            // 1. Draw the Body (The skin being browsed or the equipped one)
+            pCtx.beginPath();
+            pCtx.shadowBlur = 15;
+            pCtx.shadowColor = displaySkin.color;
+            pCtx.fillStyle = displaySkin.color;
+            
+            if (displaySkin.shape === 'circle') {
+                pCtx.arc(0, 0, 30, 0, Math.PI * 2);
+            } else {
+                pCtx.rect(-30, -30, 60, 60);
+            }
+            pCtx.fill();
+            
+            // 2. Draw Eyes
+            pCtx.shadowBlur = 0;
+            pCtx.fillStyle = "white";
+            pCtx.beginPath();
+            pCtx.arc(15, -10, 5, 0, Math.PI*2);
+            pCtx.arc(15, 10, 5, 0, Math.PI*2);
+            pCtx.fill();
+
+            // 3. Draw Accessory (The one being browsed or the equipped one)
+            if (displayAcc) {
+                // Special fix: If it's bunny ears, make it match the skin color
+                if (displayAcc.name === "Bunny Ears") displayAcc.color = displaySkin.color;
+                drawAccessory(pCtx, displayAcc, 60); 
+            }
+
+            pCtx.restore();
+        }
+
+        function handleSkinAction() {
+            if (selectorMode === 'SKINS') {
+                const skin = skins[skinIndex];
+                if (unlockedSkins.includes(skinIndex)) {
+                    equippedSkin = skin;
+                } else if (gold >= skin.cost) {
+                    gold -= skin.cost;
+                    unlockedSkins.push(skinIndex);
+                    equippedSkin = skin;
+                }
+                // Update the active player object immediately
+                if (player) {
+                    player.color = equippedSkin.color;
+                    player.shape = equippedSkin.shape;
+                }
+            } else {
+                const acc = accessories[accessoryIndex];
+                if (unlockedAccessories.includes(accessoryIndex)) {
+                    equippedAccessory = acc.type === 'none' ? null : acc;
+                } else if (gold >= acc.cost) {
+                    gold -= acc.cost;
+                    unlockedAccessories.push(accessoryIndex);
+                    equippedAccessory = acc;
+                }
+            }
+            updateSkinPreview();
+            autoSave();
+        }
+
+        function equipSkin() {
+            equippedSkin = skins[skinIndex];
+            showTitle();
+        }
+
+        // Function to generate the Ruby Hero Favicon
+        function createFavicon() {
+            const favCanvas = document.createElement('canvas');
+            favCanvas.width = 64;
+            favCanvas.height = 64;
+            const fCtx = favCanvas.getContext('2d');
+
+            // 1. Draw Blue Body (Cyan Hero color)
+            fCtx.beginPath();
+            fCtx.arc(32, 32, 30, 0, Math.PI * 2);
+            fCtx.fillStyle = '#2596be';
+            fCtx.fill();
+
+            // 2. Draw White Eyes (Your current positions)
+            fCtx.fillStyle = "white";
+            fCtx.fillRect(12, 16, 16, 10); 
+            fCtx.fillRect(35, 16, 16, 10); 
+
+            // 3. Draw "M" in the middle bottom
+            fCtx.strokeStyle = "#d6c926";
+            fCtx.lineWidth = 5;
+            fCtx.lineJoin = "round";
+            fCtx.lineCap = "round";
+            
+            fCtx.beginPath();
+            // Starting at bottom-left of the M
+            fCtx.moveTo(22, 52); 
+            // Up to top-left of the M
+            fCtx.lineTo(22, 38); 
+            // Down to the middle point
+            fCtx.lineTo(32, 46); 
+            // Up to the top-right
+            fCtx.lineTo(42, 38); 
+            // Down to the bottom-right
+            fCtx.lineTo(42, 52);
+            
+            fCtx.stroke();
+
+            // 4. Update the link element
+            let link = document.querySelector("link[rel~='icon']");
+            if (!link) {
+                link = document.createElement('link');
+                link.rel = 'icon';
+                document.getElementsByTagName('head')[0].appendChild(link);
+            }
+            link.href = favCanvas.toDataURL("image/x-icon");
+        }
+
+        // NEW: Saves progression to browser memory
+        function autoSave() {
+            const data = { 
+                gold: gold, 
+                completedLevels: completedLevels, 
+                upgrades: upgrades, 
+                maxWaveRecord: maxWaveRecord,
+                unlockedSkins: unlockedSkins,
+                equippedSkin: equippedSkin,
+                unlockedAccessories: unlockedAccessories,
+                equippedAccessory: equippedAccessory,
+                ownedAbilities: ownedAbilities,      // Added
+                equippedAbilities: equippedAbilities // Added
+            };
+            localStorage.setItem('moboi_auto_save', JSON.stringify(data));
+            console.log("Game Auto-Saved");
+        }
+
+        // NEW: Loads progression from browser memory on startup
+        function loadFromLocalStorage() {
+            const saved = localStorage.getItem('moboi_auto_save');
+            if (saved) {
+                try {
+                    const d = JSON.parse(saved);
+                    if (d.gold !== undefined) gold = d.gold;
+                    if (d.completedLevels) completedLevels = d.completedLevels;
+                    if (d.upgrades) upgrades = d.upgrades;
+                    if (d.maxWaveRecord !== undefined) maxWaveRecord = d.maxWaveRecord;
+                    if (d.unlockedSkins) unlockedSkins = d.unlockedSkins;
+                    if (d.equippedSkin) equippedSkin = d.equippedSkin;
+                    if (d.unlockedAccessories) unlockedAccessories = d.unlockedAccessories;
+                    if (d.equippedAccessory) equippedAccessory = d.equippedAccessory;
+                    if (d.ownedAbilities) ownedAbilities = d.ownedAbilities;           // Added
+                    if (d.equippedAbilities) equippedAbilities = d.equippedAbilities; // Added
+                    
+                    updateShopUI(); 
+                    console.log("Auto-Save Loaded");
+                } catch(e) { console.error("Auto-save corrupted"); }
+            }
+        }
+
+        function confirmDelete(step) {
+            const title = document.getElementById('delete-confirm-title');
+            const msg = document.getElementById('delete-confirm-msg');
+            const yesBtn = document.getElementById('delete-confirm-yes');
+            
+            gameState = 'DELETE_CONFIRM';
+            titleScreen.classList.add('hidden');
+            deleteConfirmScreen.classList.remove('hidden');
+
+            if (step === 1) {
+                title.innerText = "ARE YOU SURE?";
+                msg.innerText = "Are you sure you want to delete your save?";
+                yesBtn.onclick = () => confirmDelete(2);
+            } else {
+                title.innerText = "FINAL WARNING!";
+                msg.innerText = "This action is irreversible. Are you completely sure?";
+                yesBtn.onclick = () => {
+                    localStorage.removeItem('moboi_auto_save');
+                    window.location.reload(); // Refresh to reset all variables to default
+                };
+            }
+        }
+
+        function startTutorial() {
+            isTutorial = true;
+            tutorialStep = 0;
+            
+            // Call startLevel(0) - the logic inside startLevel will now correctly set killReq to 3
+            startLevel(0); 
+
+            // Extra tutorial setup
+            enemies = [];
+            coins = [];
+            enemySpawnTimer = 0;
+            
+            spawnCoin(); 
+            updateTutorialUI();
+            tutorialBox.classList.remove('hidden');
+        }
+
+        function updateTutorialUI() {
+            const step = tutorialSteps[tutorialStep];
+            tutTitle.innerText = `LESSON ${tutorialStep + 1}: ${step.title}`;
+            tutText.innerText = step.text;
+        }
+
+        function advanceTutorial(action) {
+            if (!isTutorial) return;
+            const currentStepData = tutorialSteps[tutorialStep];
+            
+            if (currentStepData.check === action) {
+                // Lesson 6 logic: Don't advance the text, just let the 
+                // killRequirement check at the top of updateEnvironment trigger victory.
+                if (tutorialStep === 5 && enemiesKilled < killRequirement) return;
+
+                tutorialStep++;
+                if (tutorialStep < tutorialSteps.length) {
+                    updateTutorialUI();
+                }
+            }
+        }
+
+
+        // Run it immediately
+        createFavicon();
+        loadFromLocalStorage(); // load from localStorage on page load
+        showTitle();
+    </script>
+</body>
+</html>
